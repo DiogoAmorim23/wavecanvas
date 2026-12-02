@@ -217,7 +217,8 @@ class App {
 
     // trata o erro conforme a origem, mostra a mensagem e escreve na consola
     handleError(source, error) {
-        const message = error && error.message ? error.message : String(error); // às vezes o erro não é um Error, por isso convertemos para texto
+        const message = error && error.message ? error.message : String(error);
+        // às vezes o erro não é um Error, por isso convertemos para texto
 
         switch (source) {
             case 'audio':

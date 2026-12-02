@@ -223,8 +223,8 @@ class AudioProcessor {
         if (!this.analyser) return;
 
         if (this.isPlaying && !this.isPaused) {
-            this.analyser.getByteFrequencyData(this.frequencyData); // copia as frequências atuais para o array (0 a 255)
-            this.analyser.getByteTimeDomainData(this.waveformData); // copia a forma de onda atual para o array (128 é o meio)
+            this.analyser.getByteFrequencyData(this.frequencyData); // FFT - copia as frequências atuais para o array (0 a 255)
+            this.analyser.getByteTimeDomainData(this.waveformData); // FFT - copia a forma de onda atual para o array (128 é o meio)
         } else {
             // sem áudio os valores vão descendo aos poucos até zero
             for (let i = 0; i < this.frequencyData.length; i++) {

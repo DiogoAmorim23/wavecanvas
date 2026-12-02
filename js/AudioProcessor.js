@@ -18,14 +18,14 @@ class AudioProcessor {
 
         this.isPlaying = false;
         this.isPaused = false;
-        this.sourceType = null;          // pode ser 'microphone', 'file' ou null
-        this.fileInfo = null;            // informação do ficheiro carregado
+        this.sourceType = null;// pode ser 'microphone', 'file' ou null
+        this.fileInfo = null;// informação do ficheiro carregado
         this.loop = false;
         this.volume = 0.8;
 
-        this.startedAt = 0;              // tempo em que o áudio começou
-        this.level = 0;                  // nível do som entre 0 e 1
-        this.peak = 0;                   // pico do som, desce devagar
+        this.startedAt = 0;// tempo em que o áudio começou
+        this.level = 0; // nível do som entre 0 e 1
+        this.peak = 0; // pico do som, desce devagar
 
         // função chamada quando o ficheiro acaba de tocar
         this.onEnded = null;

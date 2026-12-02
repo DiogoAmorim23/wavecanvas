@@ -22,9 +22,9 @@ class AudioVisualization {
         this.height = canvas.height;
 
         this.frameCount = 0;
-        this.time = 0;                  // segundos desde que foi criada
-        this.quality = 'high';          // qualidade 'high' ou 'low'
-        this.useDemoData = false;       // nas miniaturas usamos dados de teste
+        this.time = 0;  // segundos desde que foi criada
+        this.quality = 'high'; // qualidade 'high' ou 'low'
+        this.useDemoData = false;  // nas miniaturas usamos dados de teste
 
         this.smoothed = new Float32Array(0); // valores suavizados entre frames
         // dados de teste para as miniaturas

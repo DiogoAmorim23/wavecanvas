@@ -51,20 +51,20 @@ class CircularVisualization extends AudioVisualization {
     // calcula as barras, a rotação e o pulsar
     update(deltaTime) {
         super.update(deltaTime);
-        const { barCount, symmetric, rotationSpeed, audioRotation } = this.properties;
+        const { barCount, symmetric, rotationSpeed, audioRotation } = this.properties; // tira estas propriedades do objeto para variáveis
 
         // no modo simétrico só calculamos metade das barras
         const count = symmetric ? Math.ceil(barCount / 2) : barCount;
-        this.smoothValues(this.normalizeData(this.getFrequencyData(), count, true));
+        this.smoothValues(this.normalizeData(this.getFrequencyData(), count, true)); // passa as frequências para barras entre 0 e 1 e suaviza
 
         // a rotação fica mais rápida com som alto
         const level = this.getAudioLevel();
-        const speed = rotationSpeed * (audioRotation ? 1 + level * 3 : 1);
-        this.rotation = (this.rotation + speed * deltaTime) % (Math.PI * 2);
+        const speed = rotationSpeed * (audioRotation ? 1 + level * 3 : 1); // com som a velocidade pode ficar até 4 vezes maior
+        this.rotation = (this.rotation + speed * deltaTime) % (Math.PI * 2); // o % mantém o ângulo entre 0 e 2π
 
         // média dos graves para o círculo pulsar
-        const bass = this.smoothed.length ? (this.smoothed[0] + this.smoothed[1] + (this.smoothed[2] || 0)) / 3 : 0;
-        this.pulse += (bass - this.pulse) * 0.25;
+        const bass = this.smoothed.length ? (this.smoothed[0] + this.smoothed[1] + (this.smoothed[2] || 0)) / 3 : 0; // média das 3 primeiras barras (as mais graves)
+        this.pulse += (bass - this.pulse) * 0.25; // aproxima o pulso dos graves aos poucos
     }
 
     // valor de uma barra, no modo simétrico a segunda metade repete a primeira
@@ -72,8 +72,8 @@ class CircularVisualization extends AudioVisualization {
         const values = this.smoothed;
         if (!this.properties.symmetric) return values[i] || 0;
         const half = values.length;
-        const idx = i < half ? i : total - 1 - i;
-        return values[Math.max(0, Math.min(half - 1, idx))] || 0;
+        const idx = i < half ? i : total - 1 - i; // na segunda metade lê as barras ao contrário, como um espelho
+        return values[Math.max(0, Math.min(half - 1, idx))] || 0; // garante que o índice não sai do array
     }
 
     // desenha as barras à volta do círculo
@@ -86,24 +86,24 @@ class CircularVisualization extends AudioVisualization {
         const cx = this.width / 2;
         const cy = this.height / 2;
         const minDim = Math.min(this.width, this.height);
-        const baseRadius = minDim * innerRadius * (centerPulse ? 1 + this.pulse * 0.25 : 1);
-        const maxLength = minDim * 0.5 * barLength;
-        const angleStep = (Math.PI * 2) / barCount;
-        const thickness = Math.max(1, baseRadius * angleStep * barWidth);
+        const baseRadius = minDim * innerRadius * (centerPulse ? 1 + this.pulse * 0.25 : 1); // raio base, cresce um pouco com os graves
+        const maxLength = minDim * 0.5 * barLength; // comprimento máximo de uma barra
+        const angleStep = (Math.PI * 2) / barCount; // ângulo entre cada barra
+        const thickness = Math.max(1, baseRadius * angleStep * barWidth); // espessura para as barras quase se tocarem no círculo
 
         // mudar a origem para o centro e rodar
         ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(this.rotation - Math.PI / 2);
+        ctx.translate(cx, cy); // a origem (0,0) passa a ser o centro do canvas
+        ctx.rotate(this.rotation - Math.PI / 2); // roda e tira 90º para a primeira barra ficar em cima
         ctx.lineWidth = thickness;
         ctx.lineCap = 'round';
         if (glow > 0 && this.quality === 'high') {
-            ctx.shadowBlur = glow;
+            ctx.shadowBlur = glow; // quanto desfoque tem o brilho
             ctx.shadowColor = colorOuter;
         }
 
         // gradiente do centro para fora
-        const local = ctx.createRadialGradient(0, 0, baseRadius, 0, 0, baseRadius + maxLength);
+        const local = ctx.createRadialGradient(0, 0, baseRadius, 0, 0, baseRadius + maxLength); // gradiente circular que vai do raio base até à ponta das barras
         local.addColorStop(0, colorInner);
         local.addColorStop(1, colorOuter);
         ctx.strokeStyle = local;
@@ -113,11 +113,11 @@ class CircularVisualization extends AudioVisualization {
         for (let i = 0; i < barCount; i++) {
             const value = this.getBarValue(i, barCount);
             const length = Math.max(2, value * maxLength);
-            const angle = i * angleStep;
+            const angle = i * angleStep; // ângulo desta barra
             const cos = Math.cos(angle);
             const sin = Math.sin(angle);
-            ctx.moveTo(cos * baseRadius, sin * baseRadius);
-            ctx.lineTo(cos * (baseRadius + length), sin * (baseRadius + length));
+            ctx.moveTo(cos * baseRadius, sin * baseRadius); // ponto no círculo
+            ctx.lineTo(cos * (baseRadius + length), sin * (baseRadius + length)); // ponto na ponta da barra
         }
         ctx.stroke();
         ctx.restore();
@@ -125,9 +125,9 @@ class CircularVisualization extends AudioVisualization {
         // círculo do meio
         ctx.save();
         ctx.beginPath();
-        ctx.arc(cx, cy, baseRadius - thickness, 0, Math.PI * 2);
+        ctx.arc(cx, cy, baseRadius - thickness, 0, Math.PI * 2); // círculo um pouco mais pequeno que o raio das barras
         const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseRadius);
-        core.addColorStop(0, AudioVisualization.withAlpha(colorOuter, 0.15 + this.pulse * 0.5));
+        core.addColorStop(0, AudioVisualization.withAlpha(colorOuter, 0.15 + this.pulse * 0.5)); // o centro fica mais visível quando os graves estão fortes
         core.addColorStop(1, AudioVisualization.withAlpha(colorInner, 0.05));
         ctx.fillStyle = core;
         ctx.fill();

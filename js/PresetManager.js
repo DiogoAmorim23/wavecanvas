@@ -4,18 +4,18 @@ class PresetManager {
     constructor(visualizationEngine) {
         this.visualizationEngine = visualizationEngine;
         this.storageKey = 'wavecanvas.userPresets';
-        this.builtInPresets = PresetManager.BUILT_IN;
+        this.builtInPresets = PresetManager.BUILT_IN; // presets já feitos, definidos no fim do ficheiro
         this.userPresets = this.loadUserPresets();
     }
 
     // devolve todos os presets
     getAllPresets() {
-        return [...this.builtInPresets, ...this.userPresets];
+        return [...this.builtInPresets, ...this.userPresets]; // junta as duas listas numa só
     }
 
     // procura um preset pelo id
     getPreset(id) {
-        return this.getAllPresets().find(p => p.id === id) || null;
+        return this.getAllPresets().find(p => p.id === id) || null; // devolve null se não encontrar
     }
 
     // aplica um preset: muda a visualização e mete os valores do preset
@@ -24,14 +24,14 @@ class PresetManager {
         if (!preset) throw new Error('Preset não encontrado.');
 
         const engine = this.visualizationEngine;
-        if (!engine.setVisualization(preset.visualization)) {
+        if (!engine.setVisualization(preset.visualization)) { // muda a visualização e vê se existe
             throw new Error(`O preset "${preset.name}" usa uma visualização inexistente (${preset.visualization}).`);
         }
 
         // primeiro os valores default e depois os do preset por cima
         const defaults = this.getDefaultProperties(preset.visualization);
-        const values = { ...defaults, ...preset.properties };
-        Object.entries(values).forEach(([key, value]) => engine.updateVisualizationProperty(key, value));
+        const values = { ...defaults, ...preset.properties }; // os valores do preset substituem os default
+        Object.entries(values).forEach(([key, value]) => engine.updateVisualizationProperty(key, value)); // aplica cada valor um a um
         return preset;
     }
 
@@ -39,7 +39,7 @@ class PresetManager {
     getDefaultProperties(type) {
         const info = this.visualizationEngine.visualizationTypes.get(type);
         if (!info) return {};
-        const temp = new info.VisualizationClass(document.createElement('canvas'), null);
+        const temp = new info.VisualizationClass(document.createElement('canvas'), null); // canvas que não aparece na página
         return temp.getPropertyValues();
     }
 
@@ -50,8 +50,8 @@ class PresetManager {
 
         const engine = this.visualizationEngine;
         const preset = {
-            id: `user-${Date.now()}`,
-            name: trimmed.slice(0, 40),
+            id: `user-${Date.now()}`, // usa a data atual para o id ser único
+            name: trimmed.slice(0, 40), // nome com no máximo 40 caracteres
             visualization: engine.currentType,
             properties: engine.getVisualizationPropertyValues(),
             builtIn: false
@@ -74,8 +74,8 @@ class PresetManager {
     loadUserPresets() {
         try {
             const raw = localStorage.getItem(this.storageKey);
-            const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed.filter(p => p && p.id && p.visualization) : [];
+            const parsed = raw ? JSON.parse(raw) : []; // se não houver nada guardado começa vazio
+            return Array.isArray(parsed) ? parsed.filter(p => p && p.id && p.visualization) : []; // só aceita uma lista e ignora presets estragados
         } catch (error) {
             console.warn('Não foi possível ler os presets guardados:', error);
             return [];
@@ -85,7 +85,7 @@ class PresetManager {
     // guarda os presets no localStorage
     persist() {
         try {
-            localStorage.setItem(this.storageKey, JSON.stringify(this.userPresets));
+            localStorage.setItem(this.storageKey, JSON.stringify(this.userPresets)); // o localStorage só guarda texto, por isso passamos para JSON
         } catch (error) {
             throw new Error('Não foi possível guardar o preset (armazenamento local indisponível).');
         }

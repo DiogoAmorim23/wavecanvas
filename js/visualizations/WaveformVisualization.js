@@ -54,33 +54,33 @@ class WaveformVisualization extends AudioVisualization {
 
         const data = this.getWaveformData();
         // o número de pontos depende da largura do canvas
-        const count = Math.max(64, Math.min(1024, Math.floor(this.width / 2)));
+        const count = Math.max(64, Math.min(1024, Math.floor(this.width / 2))); // um ponto por cada 2 pixels, entre 64 e 1024
         const sensitivity = this.properties.sensitivity;
 
         // para a onda não saltar, começamos no ponto onde ela passa pelo meio a subir
         let start = 0;
-        const searchWindow = Math.floor(data.length / 2);
+        const searchWindow = Math.floor(data.length / 2); // só procuramos na primeira metade dos dados
         if (this.properties.stabilize) {
             for (let i = 1; i < searchWindow; i++) {
-                if (data[i - 1] < 128 && data[i] >= 128) { start = i; break; }
+                if (data[i - 1] < 128 && data[i] >= 128) { start = i; break; } // passou de baixo do meio para cima: começa aqui
             }
         }
-        const span = data.length - searchWindow;
+        const span = data.length - searchWindow; // quantos valores usamos, sempre o mesmo em todos os frames
 
         if (this.points.length !== count) this.points = new Float32Array(count);
 
         const smoothing = this.properties.smoothing;
         for (let i = 0; i < count; i++) {
-            const idx = start + Math.floor(i / count * span);
-            const target = Math.max(-1, Math.min(1, ((data[idx] - 128) / 128) * sensitivity));
+            const idx = start + Math.floor(i / count * span); // posição nos dados para este ponto
+            const target = Math.max(-1, Math.min(1, ((data[idx] - 128) / 128) * sensitivity)); // passa para -1..1, aplica a sensibilidade e limita
             // aproxima o ponto do valor novo aos poucos
             this.points[i] += (target - this.points[i]) * (1 - smoothing);
         }
 
         // guardar a onda para o rasto
-        const maxTrails = this.quality === 'low' ? Math.min(2, this.properties.trails) : this.properties.trails;
-        if (maxTrails > 0 && this.frameCount % 2 === 0) {
-            this.history.unshift(Float32Array.from(this.points));
+        const maxTrails = this.quality === 'low' ? Math.min(2, this.properties.trails) : this.properties.trails; // em qualidade baixa guarda no máximo 2 ondas
+        if (maxTrails > 0 && this.frameCount % 2 === 0) { // guarda uma onda a cada 2 frames
+            this.history.unshift(Float32Array.from(this.points)); // copia os pontos para o início do histórico
         }
         // apagar as ondas mais antigas
         if (this.history.length > maxTrails) this.history.length = maxTrails;
@@ -93,15 +93,15 @@ class WaveformVisualization extends AudioVisualization {
 
         const ctx = this.ctx;
         const { colorStart, colorEnd, lineWidth, glow, mode } = this.properties;
-        const stroke = this.createGradient([colorStart, colorEnd], 0, 0, this.width, 0);
+        const stroke = this.createGradient([colorStart, colorEnd], 0, 0, this.width, 0); // gradiente da esquerda para a direita
 
         // rasto: ondas antigas cada vez mais transparentes
         ctx.save();
         ctx.lineWidth = Math.max(1, lineWidth * 0.6);
         ctx.strokeStyle = stroke;
         this.history.forEach((points, i) => {
-            ctx.globalAlpha = 0.35 * (1 - (i + 1) / (this.history.length + 1));
-            this.tracePath(points, 1 + (i + 1) * 0.04);
+            ctx.globalAlpha = 0.35 * (1 - (i + 1) / (this.history.length + 1)); // as ondas mais antigas ficam mais transparentes
+            this.tracePath(points, 1 + (i + 1) * 0.04); // e também ficam um pouco maiores
             ctx.stroke();
         });
         ctx.restore();
@@ -111,7 +111,7 @@ class WaveformVisualization extends AudioVisualization {
         ctx.lineCap = 'round';
         ctx.lineWidth = lineWidth;
         ctx.strokeStyle = stroke;
-        ctx.setLineDash(this.getDashPattern());
+        ctx.setLineDash(this.getDashPattern()); // aplica o tracejado (array vazio = contínuo)
 
         // brilho à volta da linha
         if (glow > 0 && this.quality === 'high') {
@@ -122,7 +122,7 @@ class WaveformVisualization extends AudioVisualization {
         // desenhar conforme o modo
         if (mode === 'filled') {
             this.tracePath(this.points);
-            ctx.lineTo(this.width, this.height / 2);
+            ctx.lineTo(this.width, this.height / 2); // fecha a forma até à linha do meio para poder pintar
             ctx.lineTo(0, this.height / 2);
             ctx.closePath();
             const fill = this.createGradient([
@@ -134,10 +134,10 @@ class WaveformVisualization extends AudioVisualization {
             this.tracePath(this.points);
             ctx.stroke();
         } else if (mode === 'mirror') {
-            this.tracePath(this.points, 1);
+            this.tracePath(this.points, 1); // onda normal
             ctx.stroke();
             ctx.globalAlpha = 0.6;
-            this.tracePath(this.points, -1);
+            this.tracePath(this.points, -1); // a mesma onda virada ao contrário
             ctx.stroke();
         } else {
             this.tracePath(this.points);
@@ -150,8 +150,8 @@ class WaveformVisualization extends AudioVisualization {
     tracePath(points, scale = 1) {
         const ctx = this.ctx;
         const mid = this.height / 2;
-        const amp = this.height * 0.45 * scale;
-        const step = this.width / (points.length - 1);
+        const amp = this.height * 0.45 * scale; // altura máxima da onda (45% do canvas)
+        const step = this.width / (points.length - 1); // distância entre pontos
 
         ctx.beginPath();
         ctx.moveTo(0, mid + points[0] * amp);
@@ -161,7 +161,7 @@ class WaveformVisualization extends AudioVisualization {
             const y = mid + points[i] * amp;
             const nx = (i + 1) * step;
             const ny = mid + points[i + 1] * amp;
-            ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+            ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2); // curva até ao meio entre este ponto e o seguinte
         }
         ctx.lineTo(this.width, mid + points[points.length - 1] * amp);
     }
@@ -183,8 +183,8 @@ class WaveformVisualization extends AudioVisualization {
     getDashPattern() {
         const w = this.properties.lineWidth;
         switch (this.properties.lineStyle) {
-            case 'dashed': return [w * 4, w * 2.5];
-            case 'dotted': return [0.1, w * 2.2];
+            case 'dashed': return [w * 4, w * 2.5]; // traço comprido e espaço
+            case 'dotted': return [0.1, w * 2.2]; // traço quase zero com pontas redondas faz pontos
             default: return [];
         }
     }

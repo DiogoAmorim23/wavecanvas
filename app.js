@@ -18,7 +18,7 @@ class App {
         const engine = this.visualizationEngine;
 
         // quando a visualização dá erro
-        engine.onError = (error) => this.handleError('visualization', error);
+        engine.onError = (error) => this.handleError('visualization', error); // o motor chama isto quando uma visualização falha
 
         // quando o ficheiro acaba de tocar
         this.audioProcessor.onEnded = () => {
@@ -34,7 +34,7 @@ class App {
         engine.start();
 
         // limpar tudo ao sair da página
-        window.addEventListener('beforeunload', () => this.destroy());
+        window.addEventListener('beforeunload', () => this.destroy()); // beforeunload acontece antes de fechar ou recarregar a página
 
         console.log('App inicializada');
     }
@@ -76,7 +76,7 @@ class App {
             ui.setStatusBadge('playing');
             ui.updateAudioInfo({
                 status: `A reproduzir "${info.name}"`,
-                details: `${ui.formatTime(info.duration)} · ${info.sampleRate} Hz · ${info.channels === 1 ? 'Mono' : info.channels === 2 ? 'Estéreo' : info.channels + ' canais'} · ${(info.size / 1024 / 1024).toFixed(2)} MB`
+                details: `${ui.formatTime(info.duration)} · ${info.sampleRate} Hz · ${info.channels === 1 ? 'Mono' : info.channels === 2 ? 'Estéreo' : info.channels + ' canais'} · ${(info.size / 1024 / 1024).toFixed(2)} MB` // duração, taxa de amostragem, canais e tamanho em MB
             });
         } catch (error) {
             ui.setLoading(false);
@@ -89,9 +89,9 @@ class App {
     async loadSample(url) {
         try {
             const response = await fetch(url);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const blob = await response.blob();
-            const name = url.split('/').pop();
+            if (!response.ok) throw new Error(`HTTP ${response.status}`); // o fetch só falha sozinho em erros de rede, por isso testamos o status
+            const blob = await response.blob(); // lê a resposta como dados binários
+            const name = url.split('/').pop(); // o nome é a última parte do caminho
             // transformar em File para usar o mesmo método
             const file = new File([blob], name, { type: blob.type || 'audio/wav' });
             await this.loadAudioFile(file);
@@ -118,12 +118,12 @@ class App {
         try {
             if (ap.isPaused) {
                 await ap.resume();
-                this.uiManager.setStatusBadge(ap.sourceType === 'microphone' ? 'live' : 'playing');
+                this.uiManager.setStatusBadge(ap.sourceType === 'microphone' ? 'live' : 'playing'); // volta ao estado certo conforme a fonte
             } else {
                 await ap.pause();
                 this.uiManager.setStatusBadge('paused');
             }
-            this.uiManager.setButtonStates(true, ap.isPaused);
+            this.uiManager.setButtonStates(true, ap.isPaused); // atualiza o texto do botão de pausa
         } catch (error) {
             this.handleError('audio', error);
         }
@@ -148,7 +148,7 @@ class App {
     resetProperties() {
         const engine = this.visualizationEngine;
         const defaults = this.presetManager.getDefaultProperties(engine.currentType);
-        Object.entries(defaults).forEach(([k, v]) => engine.updateVisualizationProperty(k, v));
+        Object.entries(defaults).forEach(([k, v]) => engine.updateVisualizationProperty(k, v)); // repõe cada propriedade com o valor default
         this.uiManager.updatePropertiesPanel();
         this.uiManager.showToast('Propriedades repostas');
     }
@@ -192,7 +192,7 @@ class App {
     // exportar a imagem em png ou jpeg
     async exportFrame(format = 'png') {
         try {
-            const shot = format === 'jpeg'
+            const shot = format === 'jpeg' // se for jpeg usa a qualidade escolhida no slider
                 ? await this.exportManager.exportAsJPEG(parseFloat(this.uiManager.elements.jpegQuality.value))
                 : await this.exportManager.exportAsPNG();
             this.uiManager.renderGallery();
@@ -217,7 +217,7 @@ class App {
 
     // trata o erro conforme a origem, mostra a mensagem e escreve na consola
     handleError(source, error) {
-        const message = error && error.message ? error.message : String(error);
+        const message = error && error.message ? error.message : String(error); // às vezes o erro não é um Error, por isso convertemos para texto
 
         switch (source) {
             case 'audio':

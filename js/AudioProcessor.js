@@ -10,7 +10,7 @@ class AudioProcessor {
 
         // tamanho da FFT, quanto maior mais detalhe nas frequências
         this.fftSize = 2048;
-        this.smoothingTimeConstant = 0.8;
+        this.smoothingTimeConstant = 0.8; // quanto maior, mais devagar os valores mudam entre frames (0 a 1)
 
         // arrays onde ficam os dados do analisador
         this.frequencyData = new Uint8Array(0);
@@ -46,16 +46,16 @@ class AudioProcessor {
         this.analyser = this.audioContext.createAnalyser();
         this.analyser.fftSize = this.fftSize;
         this.analyser.smoothingTimeConstant = this.smoothingTimeConstant;
-        this.analyser.minDecibels = -90;
-        this.analyser.maxDecibels = -10;
+        this.analyser.minDecibels = -90; // abaixo deste volume conta como silêncio
+        this.analyser.maxDecibels = -10; // acima deste volume conta como o máximo
 
         // o gain serve para controlar o volume
         this.gainNode = this.audioContext.createGain();
         this.gainNode.gain.value = this.volume;
 
-        this.frequencyData = new Uint8Array(this.analyser.frequencyBinCount);
-        this.waveformData = new Uint8Array(this.analyser.fftSize);
-        this.waveformData.fill(128);
+        this.frequencyData = new Uint8Array(this.analyser.frequencyBinCount); // metade do fftSize, é o número de frequências que o analyser dá
+        this.waveformData = new Uint8Array(this.analyser.fftSize); // um valor por cada amostra da onda
+        this.waveformData.fill(128); // 128 é o meio da onda, ou seja silêncio
 
         return this.audioContext;
     }
@@ -74,14 +74,14 @@ class AudioProcessor {
 
         try {
             this.mediaStream = await navigator.mediaDevices.getUserMedia({
-                audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+                audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } // desligamos os filtros do browser para ter o som original
             });
         } catch (error) {
             throw new Error(this.describeMediaError(error));
         }
 
         // o microfone só liga ao analisador e não às colunas, para não haver eco
-        this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
+        this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream); // transforma o microfone numa fonte de áudio do Web Audio
         this.sourceNode.connect(this.analyser);
 
         this.sourceType = 'microphone';
@@ -136,27 +136,27 @@ class AudioProcessor {
         // lê o ficheiro com o FileReader e devolve uma Promise
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
+            reader.onload = () => resolve(reader.result); // quando acaba de ler devolve os bytes do ficheiro
             reader.onerror = () => reject(reader.error);
-            reader.readAsArrayBuffer(file);
+            reader.readAsArrayBuffer(file); // lê o ficheiro inteiro como bytes
         });
     }
 
     decode(arrayBuffer) {
         // descodifica o áudio (funciona em browsers novos e antigos)
         return new Promise((resolve, reject) => {
-            const result = this.audioContext.decodeAudioData(arrayBuffer, resolve, reject);
-            if (result && typeof result.then === 'function') result.then(resolve, reject);
+            const result = this.audioContext.decodeAudioData(arrayBuffer, resolve, reject); // browsers antigos usam callbacks, os novos devolvem uma Promise
+            if (result && typeof result.then === 'function') result.then(resolve, reject); // se devolver uma Promise também a usamos
         });
     }
 
     // cria a fonte de som e liga ao analisador, ao volume e às colunas
     playBuffer() {
-        const source = this.audioContext.createBufferSource();
+        const source = this.audioContext.createBufferSource(); // fonte que toca um áudio que já está em memória
         source.buffer = this.audioBuffer;
         source.loop = this.loop;
         source.connect(this.analyser);
-        this.analyser.connect(this.gainNode);
+        this.analyser.connect(this.gainNode); // caminho do som: fonte -> analisador -> volume -> colunas
         this.gainNode.connect(this.audioContext.destination);
 
         // quando o ficheiro acaba
@@ -167,18 +167,18 @@ class AudioProcessor {
             if (typeof this.onEnded === 'function') this.onEnded();
         };
 
-        source.start(0);
+        source.start(0); // começa a tocar já
         this.sourceNode = source;
         this.sourceType = 'file';
         this.isPlaying = true;
         this.isPaused = false;
-        this.startedAt = this.audioContext.currentTime;
+        this.startedAt = this.audioContext.currentTime; // guarda o momento de início para calcular o tempo
     }
 
     // pausa o áudio suspendendo o contexto
     async pause() {
         if (!this.isPlaying || this.isPaused || !this.audioContext) return;
-        await this.audioContext.suspend();
+        await this.audioContext.suspend(); // suspender o contexto congela todo o áudio
         this.isPaused = true;
     }
 
@@ -200,7 +200,7 @@ class AudioProcessor {
 
         // desligar o microfone
         if (this.mediaStream) {
-            this.mediaStream.getTracks().forEach(track => track.stop());
+            this.mediaStream.getTracks().forEach(track => track.stop()); // parar cada faixa desliga mesmo o microfone no browser
             this.mediaStream = null;
         }
 
@@ -209,7 +209,7 @@ class AudioProcessor {
         }
 
         if (this.audioContext && this.audioContext.state === 'suspended') {
-            this.audioContext.resume();
+            this.audioContext.resume(); // não deixar o contexto suspenso depois de uma pausa
         }
 
         // voltar ao estado inicial
@@ -223,20 +223,20 @@ class AudioProcessor {
         if (!this.analyser) return;
 
         if (this.isPlaying && !this.isPaused) {
-            this.analyser.getByteFrequencyData(this.frequencyData);
-            this.analyser.getByteTimeDomainData(this.waveformData);
+            this.analyser.getByteFrequencyData(this.frequencyData); // copia as frequências atuais para o array (0 a 255)
+            this.analyser.getByteTimeDomainData(this.waveformData); // copia a forma de onda atual para o array (128 é o meio)
         } else {
             // sem áudio os valores vão descendo aos poucos até zero
             for (let i = 0; i < this.frequencyData.length; i++) {
-                this.frequencyData[i] = this.frequencyData[i] * 0.9;
+                this.frequencyData[i] = this.frequencyData[i] * 0.9; // vai reduzindo 10% em cada frame
             }
             for (let i = 0; i < this.waveformData.length; i++) {
-                this.waveformData[i] = 128 + (this.waveformData[i] - 128) * 0.85;
+                this.waveformData[i] = 128 + (this.waveformData[i] - 128) * 0.85; // aproxima cada ponto do meio (128) aos poucos
             }
         }
 
         this.level = this.calculateAudioLevel();
-        this.peak = Math.max(this.level, this.peak * 0.97);
+        this.peak = Math.max(this.level, this.peak * 0.97); // o pico fica no maior valor e vai descendo 3% por frame
     }
 
     // devolve os dados das frequências
@@ -256,10 +256,10 @@ class AudioProcessor {
 
         let sum = 0;
         for (let i = 0; i < data.length; i++) {
-            const v = (data[i] - 128) / 128;
-            sum += v * v;
+            const v = (data[i] - 128) / 128; // passa de 0..255 para -1..1
+            sum += v * v; // soma dos quadrados para o RMS
         }
-        const rms = Math.sqrt(sum / data.length);
+        const rms = Math.sqrt(sum / data.length); // raiz da média dos quadrados
         // multiplicar para o valor não ficar muito baixo
         return Math.min(1, rms * 2.5);
     }
@@ -267,15 +267,15 @@ class AudioProcessor {
     // média das frequências entre minHz e maxHz (valor entre 0 e 1)
     getBandEnergy(minHz, maxHz) {
         if (!this.audioContext || !this.frequencyData.length) return 0;
-        const nyquist = this.audioContext.sampleRate / 2;
-        const binHz = nyquist / this.frequencyData.length;
-        const start = Math.max(0, Math.floor(minHz / binHz));
-        const end = Math.min(this.frequencyData.length - 1, Math.ceil(maxHz / binHz));
+        const nyquist = this.audioContext.sampleRate / 2; // a frequência máxima que dá para medir é metade da taxa de amostragem
+        const binHz = nyquist / this.frequencyData.length; // quantos Hz cabem em cada posição do array
+        const start = Math.max(0, Math.floor(minHz / binHz)); // posição do array onde começa a banda
+        const end = Math.min(this.frequencyData.length - 1, Math.ceil(maxHz / binHz)); // posição do array onde acaba a banda
         if (end < start) return 0;
 
         let sum = 0;
         for (let i = start; i <= end; i++) sum += this.frequencyData[i];
-        return sum / ((end - start + 1) * 255);
+        return sum / ((end - start + 1) * 255); // média dividida por 255 para ficar entre 0 e 1
     }
 
     // tempo que já passou desde o início
@@ -283,7 +283,7 @@ class AudioProcessor {
         if (!this.audioContext || !this.isPlaying) return 0;
         const elapsed = this.audioContext.currentTime - this.startedAt;
         if (this.sourceType === 'file' && this.audioBuffer && this.loop) {
-            return elapsed % this.audioBuffer.duration;
+            return elapsed % this.audioBuffer.duration; // com repetição o tempo volta a zero em cada volta
         }
         return elapsed;
     }
@@ -296,13 +296,13 @@ class AudioProcessor {
     // muda o volume
     setVolume(value) {
         this.volume = value;
-        if (this.gainNode) this.gainNode.gain.value = value;
+        if (this.gainNode) this.gainNode.gain.value = value; // o gainNode é que muda mesmo o volume
     }
 
     // liga ou desliga a repetição
     setLoop(loop) {
         this.loop = loop;
-        if (this.sourceNode && this.sourceType === 'file') this.sourceNode.loop = loop;
+        if (this.sourceNode && this.sourceType === 'file') this.sourceNode.loop = loop; // muda também na fonte que já está a tocar
     }
 
     // muda a suavização do analisador

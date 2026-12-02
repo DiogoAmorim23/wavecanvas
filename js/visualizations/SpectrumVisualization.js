@@ -47,8 +47,8 @@ class SpectrumVisualization extends AudioVisualization {
     update(deltaTime) {
         super.update(deltaTime);
 
-        const raw = this.normalizeData(this.getFrequencyData(), this.properties.barCount, this.properties.logScale);
-        const values = this.smoothValues(raw);
+        const raw = this.normalizeData(this.getFrequencyData(), this.properties.barCount, this.properties.logScale); // passa as frequências para valores entre 0 e 1, um por barra
+        const values = this.smoothValues(raw); // suaviza para as barras não tremerem
 
         // criar os arrays outra vez se o número de barras mudou
         if (this.peaks.length !== values.length) {
@@ -60,11 +60,11 @@ class SpectrumVisualization extends AudioVisualization {
         for (let i = 0; i < values.length; i++) {
             if (values[i] >= this.peaks[i]) {
                 this.peaks[i] = values[i];
-                this.peakHold[i] = 0.4;
+                this.peakHold[i] = 0.4; // o pico fica parado 0.4 segundos
             } else if (this.peakHold[i] > 0) {
-                this.peakHold[i] -= deltaTime;
+                this.peakHold[i] -= deltaTime; // conta o tempo que falta
             } else {
-                this.peaks[i] = Math.max(0, this.peaks[i] - deltaTime * 0.6);
+                this.peaks[i] = Math.max(0, this.peaks[i] - deltaTime * 0.6); // depois cai devagar
             }
         }
     }
@@ -80,7 +80,7 @@ class SpectrumVisualization extends AudioVisualization {
         if (mode === 'mirror') {
             this.drawMirror(values);
         } else {
-            const floor = reflection ? this.height * 0.8 : this.height;
+            const floor = reflection ? this.height * 0.8 : this.height; // com reflexo as barras ocupam só 80% da altura
             this.drawBars(values, floor, mode === 'blocks');
             if (reflection) this.drawReflection(floor);
         }
@@ -90,27 +90,27 @@ class SpectrumVisualization extends AudioVisualization {
     drawBars(values, floor, blocks) {
         const ctx = this.ctx;
         const { barGap, colorLow, colorMid, colorHigh, showPeaks } = this.properties;
-        const slot = this.width / values.length;
-        const barWidth = Math.max(1, slot * (1 - barGap));
-        const maxHeight = floor * 0.95;
+        const slot = this.width / values.length; // largura de cada barra mais o espaço
+        const barWidth = Math.max(1, slot * (1 - barGap)); // largura da barra sem o espaço
+        const maxHeight = floor * 0.95; // deixa uma margem em cima
 
-        ctx.fillStyle = this.createGradient([colorLow, colorMid, colorHigh], 0, floor, 0, floor - maxHeight);
+        ctx.fillStyle = this.createGradient([colorLow, colorMid, colorHigh], 0, floor, 0, floor - maxHeight); // um só gradiente para todas as barras, da base até ao topo
 
         // modo LED: cada barra é feita de vários blocos
         if (blocks) {
-            const blockH = Math.max(3, maxHeight / 32);
+            const blockH = Math.max(3, maxHeight / 32); // altura de cada bloco
             for (let i = 0; i < values.length; i++) {
-                const x = i * slot + (slot - barWidth) / 2;
-                const count = Math.floor(values[i] * maxHeight / blockH);
+                const x = i * slot + (slot - barWidth) / 2; // centra a barra dentro do seu espaço
+                const count = Math.floor(values[i] * maxHeight / blockH); // quantos blocos cabem na altura desta barra
                 for (let b = 0; b < count; b++) {
-                    ctx.fillRect(x, floor - (b + 1) * blockH, barWidth, blockH - 1.5);
+                    ctx.fillRect(x, floor - (b + 1) * blockH, barWidth, blockH - 1.5); // o -1.5 deixa um espaço entre blocos
                 }
             }
         } else {
             for (let i = 0; i < values.length; i++) {
                 const h = values[i] * maxHeight;
                 const x = i * slot + (slot - barWidth) / 2;
-                ctx.fillRect(x, floor - h, barWidth, h);
+                ctx.fillRect(x, floor - h, barWidth, h); // desenha de baixo para cima
             }
         }
 
@@ -120,7 +120,7 @@ class SpectrumVisualization extends AudioVisualization {
             for (let i = 0; i < this.peaks.length; i++) {
                 if (this.peaks[i] < 0.01) continue;
                 const x = i * slot + (slot - barWidth) / 2;
-                ctx.fillRect(x, floor - this.peaks[i] * maxHeight - 3, barWidth, 2);
+                ctx.fillRect(x, floor - this.peaks[i] * maxHeight - 3, barWidth, 2); // linha fina um pouco acima do pico
             }
         }
     }
@@ -128,18 +128,18 @@ class SpectrumVisualization extends AudioVisualization {
     // reflexo: copia as barras viradas ao contrário e mais transparentes
     drawReflection(floor) {
         const ctx = this.ctx;
-        const reflectHeight = this.height - floor;
+        const reflectHeight = this.height - floor; // altura da zona do reflexo
         // o canvas real pode ter mais pixels por causa do ecrã
         const dpr = this.canvas.width / this.width || 1;
 
         ctx.save();
         ctx.globalAlpha = 0.25;
-        ctx.translate(0, floor * 2);
-        ctx.scale(1, -1);
-        ctx.drawImage(
+        ctx.translate(0, floor * 2); // muda a origem para o dobro do chão
+        ctx.scale(1, -1); // vira o desenho ao contrário na vertical
+        ctx.drawImage( // copia a parte de baixo das barras do próprio canvas
             this.canvas,
-            0, (floor - reflectHeight) * dpr, this.canvas.width, reflectHeight * dpr,
-            0, floor - reflectHeight, this.width, reflectHeight
+            0, (floor - reflectHeight) * dpr, this.canvas.width, reflectHeight * dpr, // zona de origem em pixels reais
+            0, floor - reflectHeight, this.width, reflectHeight // zona de destino em pixels CSS
         );
         ctx.restore();
 
@@ -160,11 +160,11 @@ class SpectrumVisualization extends AudioVisualization {
         const barWidth = Math.max(1, slot * (1 - barGap));
         const maxHalf = center * 0.95;
 
-        ctx.fillStyle = this.createGradient([colorHigh, colorMid, colorLow, colorMid, colorHigh], 0, center - maxHalf, 0, center + maxHalf);
+        ctx.fillStyle = this.createGradient([colorHigh, colorMid, colorLow, colorMid, colorHigh], 0, center - maxHalf, 0, center + maxHalf); // gradiente com o centro na cor base e as pontas na cor do topo
         for (let i = 0; i < values.length; i++) {
             const h = Math.max(1, values[i] * maxHalf);
             const x = i * slot + (slot - barWidth) / 2;
-            ctx.fillRect(x, center - h, barWidth, h * 2);
+            ctx.fillRect(x, center - h, barWidth, h * 2); // desenha para cima e para baixo do centro de uma vez
         }
 
         // desenhar os picos em cima e em baixo

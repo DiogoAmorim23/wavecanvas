@@ -21,7 +21,7 @@ class ExportManager {
     // tira a imagem e faz download, se falhar tenta mais uma vez
     async exportFrame(mimeType = 'image/png', quality) {
         let lastError = null;
-        for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+        for (let attempt = 0; attempt <= this.maxRetries; attempt++) { // tenta uma vez e se falhar tenta mais maxRetries vezes
             try {
                 const shot = await this.captureScreenshot(mimeType, quality);
                 this.download(shot.url, shot.filename);
@@ -42,19 +42,19 @@ class ExportManager {
         const type = this.visualizationEngine.currentType || 'visualizacao';
 
         const shot = {
-            id: Date.now() + Math.random(),
+            id: Date.now() + Math.random(), // id único (data + número aleatório)
             blob,
-            url: URL.createObjectURL(blob),
+            url: URL.createObjectURL(blob), // cria um url temporário para a imagem
             filename: `wavecanvas-${type}-${this.timestamp()}.${extension}`,
             timestamp: new Date(),
             visualization: type
         };
 
-        this.screenshots.unshift(shot);
+        this.screenshots.unshift(shot); // a mais recente fica no início
         // se houver demasiadas apaga as mais antigas
         while (this.screenshots.length > this.maxScreenshots) {
             const removed = this.screenshots.pop();
-            URL.revokeObjectURL(removed.url);
+            URL.revokeObjectURL(removed.url); // liberta a memória da imagem
         }
         return shot;
     }
@@ -63,14 +63,14 @@ class ExportManager {
     canvasToBlob(canvas, mimeType, quality) {
         return new Promise((resolve, reject) => {
             if (canvas.toBlob) {
-                canvas.toBlob(blob => {
+                canvas.toBlob(blob => { // converte de forma assíncrona e chama a função no fim
                     if (blob) resolve(blob);
                     else reject(new Error('O canvas devolveu uma imagem vazia.'));
-                }, mimeType, quality);
+                }, mimeType, quality); // o quality só conta para JPEG (0 a 1)
             } else {
                 // para browsers antigos
                 const dataUrl = canvas.toDataURL(mimeType, quality);
-                fetch(dataUrl).then(r => r.blob()).then(resolve, reject);
+                fetch(dataUrl).then(r => r.blob()).then(resolve, reject); // o fetch transforma o data URL num Blob
             }
         });
     }
@@ -78,9 +78,9 @@ class ExportManager {
     // cria um link escondido e clica nele para descarregar
     download(url, filename) {
         const link = document.createElement('a');
-        link.download = filename;
+        link.download = filename; // o atributo download obriga a descarregar com este nome
         link.href = url;
-        document.body.appendChild(link);
+        document.body.appendChild(link); // alguns browsers só clicam se o link estiver na página
         link.click();
         link.remove();
     }
@@ -95,14 +95,14 @@ class ExportManager {
     removeScreenshot(id) {
         const index = this.screenshots.findIndex(s => s.id === id);
         if (index === -1) return;
-        URL.revokeObjectURL(this.screenshots[index].url);
+        URL.revokeObjectURL(this.screenshots[index].url); // liberta a memória antes de remover
         this.screenshots.splice(index, 1);
     }
 
     // data e hora para o nome do ficheiro
     timestamp() {
         const d = new Date();
-        const pad = n => String(n).padStart(2, '0');
-        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+        const pad = n => String(n).padStart(2, '0'); // mete um zero à esquerda (5 passa a 05)
+        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; // fica no formato AAAAMMDD-HHMMSS
     }
 }

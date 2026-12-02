@@ -4,7 +4,7 @@ class VisualizationEngine {
     constructor(canvasId, audioProcessor = null) {
         this.canvas = document.getElementById(canvasId);
         if (!this.canvas) throw new Error(`Canvas "${canvasId}" não encontrado.`);
-        this.ctx = this.canvas.getContext('2d');
+        this.ctx = this.canvas.getContext('2d'); // contexto 2D para desenhar
         this.audioProcessor = audioProcessor;
 
         this.visualizations = new Map();      // guarda as visualizações criadas
@@ -19,20 +19,20 @@ class VisualizationEngine {
         this.lastTimestamp = 0;
 
         // para a transição entre visualizações
-        this.transitionCanvas = document.createElement('canvas');
-        this.transitionAlpha = 0;
-        this.transitionDuration = 0.45;
+        this.transitionCanvas = document.createElement('canvas'); // canvas escondido onde fica o último frame da visualização anterior
+        this.transitionAlpha = 0; // opacidade do frame antigo (1 = visível, 0 = desapareceu)
+        this.transitionDuration = 0.45; // duração da transição em segundos
 
         // miniaturas
         this.previews = [];
 
         // para medir a performance
         this.fps = 60;
-        this.frameTimes = [];
+        this.frameTimes = []; // tempos dos últimos frames para calcular a média
         this.qualityMode = 'auto';            // pode ser auto, high ou low
         this.quality = 'high';
-        this.lowFpsTime = 0;
-        this.highFpsTime = 0;
+        this.lowFpsTime = 0; // tempo seguido com FPS baixos
+        this.highFpsTime = 0; // tempo seguido com FPS altos
 
         // funções que a App e o UIManager vão definir
         this.onFrame = null;                  // chamada em cada frame
@@ -52,9 +52,9 @@ class VisualizationEngine {
 
     // cria uma visualização e guarda-a no Map
     registerVisualization(type, label, VisualizationClass) {
-        this.visualizationTypes.set(type, { label, VisualizationClass });
-        const instance = new VisualizationClass(this.canvas, this.audioProcessor);
-        instance.resize(this.cssWidth || this.canvas.width, this.cssHeight || this.canvas.height);
+        this.visualizationTypes.set(type, { label, VisualizationClass }); // guarda o nome e a classe para criar outras depois (miniaturas, presets)
+        const instance = new VisualizationClass(this.canvas, this.audioProcessor); // cria o objeto da visualização a partir da classe
+        instance.resize(this.cssWidth || this.canvas.width, this.cssHeight || this.canvas.height); // usa o tamanho em CSS se já existir, senão o do canvas
         this.visualizations.set(type, instance);
     }
 
@@ -67,7 +67,7 @@ class VisualizationEngine {
 
     // lista dos tipos para o menu
     getVisualizationTypes() {
-        return Array.from(this.visualizationTypes.entries()).map(([type, info]) => ({ type, label: info.label }));
+        return Array.from(this.visualizationTypes.entries()).map(([type, info]) => ({ type, label: info.label })); // transforma o Map numa lista de { type, label }
     }
 
     // muda a visualização atual (devolve false se não existir)
@@ -80,16 +80,16 @@ class VisualizationEngine {
 
         // guardar uma cópia do frame atual para fazer a transição
         if (this.currentVisualization) {
-            this.transitionCanvas.width = this.canvas.width;
+            this.transitionCanvas.width = this.canvas.width; // o canvas da transição fica com o mesmo tamanho
             this.transitionCanvas.height = this.canvas.height;
-            this.transitionCanvas.getContext('2d').drawImage(this.canvas, 0, 0);
-            this.transitionAlpha = 1;
+            this.transitionCanvas.getContext('2d').drawImage(this.canvas, 0, 0); // copia o frame atual para o canvas da transição
+            this.transitionAlpha = 1; // começa totalmente visível
         }
 
         this.currentType = type;
         this.currentVisualization = this.visualizations.get(type);
-        this.currentVisualization.quality = this.quality;
-        this.currentVisualization.resize(this.cssWidth, this.cssHeight);
+        this.currentVisualization.quality = this.quality; // a nova visualização usa a qualidade atual
+        this.currentVisualization.resize(this.cssWidth, this.cssHeight); // ajusta ao tamanho atual do canvas
 
         // se o loop estiver parado, desenhar um frame
         if (!this.isRunning) this.renderFrame(1 / 60);
@@ -100,28 +100,28 @@ class VisualizationEngine {
     start() {
         if (this.isRunning) return;
         this.isRunning = true;
-        this.lastTimestamp = performance.now();
-        const loop = (timestamp) => {
+        this.lastTimestamp = performance.now(); // tempo atual em milissegundos
+        const loop = (timestamp) => { // função chamada pelo browser antes de cada repintura
             if (!this.isRunning) return;
             // tempo desde o último frame em segundos (no máximo 0.1)
             const deltaTime = Math.min(0.1, Math.max(0.001, (timestamp - this.lastTimestamp) / 1000));
             this.lastTimestamp = timestamp;
             this.renderFrame(deltaTime);
-            this.animationId = requestAnimationFrame(loop);
+            this.animationId = requestAnimationFrame(loop); // pede o próximo frame, é isto que faz o loop
         };
-        this.animationId = requestAnimationFrame(loop);
+        this.animationId = requestAnimationFrame(loop); // pede o primeiro frame
     }
 
     // para o loop
     stop() {
         this.isRunning = false;
-        if (this.animationId) cancelAnimationFrame(this.animationId);
+        if (this.animationId) cancelAnimationFrame(this.animationId); // cancela o próximo frame que estava pedido
         this.animationId = null;
     }
 
     // desenha um frame: atualiza o áudio e depois a visualização
     renderFrame(deltaTime) {
-        if (this.audioProcessor) this.audioProcessor.update();
+        if (this.audioProcessor) this.audioProcessor.update(); // lê os dados novos do analisador
 
         const viz = this.currentVisualization;
         if (viz) {
@@ -155,10 +155,10 @@ class VisualizationEngine {
         console.error('Erro na visualização:', error);
         const failedType = this.currentType;
         if (failedType !== this.defaultType) {
-            this.currentType = null;
+            this.currentType = null; // obriga o setVisualization a mudar mesmo
             this.setVisualization(this.defaultType);
         } else {
-            this.stop();
+            this.stop(); // se a default falhar não há alternativa, para tudo
         }
         if (typeof this.onError === 'function') {
             this.onError(new Error(`A visualização "${failedType}" falhou e foi substituída pela visualização por omissão. (${error.message})`));
@@ -170,30 +170,30 @@ class VisualizationEngine {
         if (this.transitionAlpha <= 0) return;
         const ctx = this.ctx;
         ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.setTransform(1, 0, 0, 1, 0, 0); // tira a escala do ecrã para desenhar em pixels reais
         // ao quadrado para ficar mais suave
         ctx.globalAlpha = this.transitionAlpha * this.transitionAlpha;
         ctx.drawImage(this.transitionCanvas, 0, 0, this.canvas.width, this.canvas.height);
         ctx.restore();
-        this.transitionAlpha = Math.max(0, this.transitionAlpha - deltaTime / this.transitionDuration);
+        this.transitionAlpha = Math.max(0, this.transitionAlpha - deltaTime / this.transitionDuration); // vai baixando a opacidade até chegar a 0
     }
 
     // calcula os FPS e muda a qualidade sozinho
     // abaixo de 40 FPS durante 2 segundos passa a baixa, acima de 55 volta a alta
     updatePerformance(deltaTime) {
         this.frameTimes.push(deltaTime);
-        if (this.frameTimes.length > 30) this.frameTimes.shift();
-        const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
-        this.fps = Math.round(1 / avg);
+        if (this.frameTimes.length > 30) this.frameTimes.shift(); // só guarda os últimos 30 frames
+        const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length; // média do tempo por frame
+        this.fps = Math.round(1 / avg); // FPS é 1 a dividir pelo tempo de cada frame
 
         let target = this.quality;
         if (this.qualityMode === 'auto') {
-            if (this.fps < 40) { this.lowFpsTime += deltaTime; this.highFpsTime = 0; }
-            else if (this.fps > 55) { this.highFpsTime += deltaTime; this.lowFpsTime = 0; }
-            if (this.lowFpsTime > 2) target = 'low';
-            if (this.highFpsTime > 5) target = 'high';
+            if (this.fps < 40) { this.lowFpsTime += deltaTime; this.highFpsTime = 0; } // FPS baixos: conta tempo lento e zera o rápido
+            else if (this.fps > 55) { this.highFpsTime += deltaTime; this.lowFpsTime = 0; } // FPS altos: conta tempo rápido e zera o lento
+            if (this.lowFpsTime > 2) target = 'low'; // 2 segundos lento passa a baixa qualidade
+            if (this.highFpsTime > 5) target = 'high'; // 5 segundos rápido volta a alta
         } else {
-            target = this.qualityMode;
+            target = this.qualityMode; // no modo manual usa a escolha do utilizador
         }
 
         if (target !== this.quality) this.setQuality(target);
@@ -220,19 +220,19 @@ class VisualizationEngine {
         const info = this.visualizationTypes.get(type);
         if (!info) return null;
         const visualization = new info.VisualizationClass(canvas, this.audioProcessor);
-        visualization.useDemoData = true;
+        visualization.useDemoData = true; // a miniatura usa dados falsos quando não há som
         visualization.quality = 'low';
-        const preview = { type, canvas, visualization, accumulator: 0 };
+        const preview = { type, canvas, visualization, accumulator: 0 }; // accumulator conta o tempo até à próxima atualização
         this.previews.push(preview);
         this.resizePreview(preview);
-        visualization.update(1 / 60);
+        visualization.update(1 / 60); // desenha logo o primeiro frame
         visualization.draw();
         return preview;
     }
 
     // ajusta o tamanho do canvas da miniatura
     resizePreview(preview) {
-        const rect = preview.canvas.getBoundingClientRect();
+        const rect = preview.canvas.getBoundingClientRect(); // tamanho do canvas no ecrã
         const width = Math.max(1, Math.round(rect.width || preview.canvas.width));
         const height = Math.max(1, Math.round(rect.height || preview.canvas.height));
         preview.canvas.width = width;
@@ -242,10 +242,10 @@ class VisualizationEngine {
 
     // as miniaturas só atualizam 20 vezes por segundo para poupar
     renderPreviews(deltaTime) {
-        if (!this.previews.length || this.quality === 'low') return;
+        if (!this.previews.length || this.quality === 'low') return; // em qualidade baixa as miniaturas param
         for (const preview of this.previews) {
-            preview.accumulator += deltaTime;
-            if (preview.accumulator < 0.05) continue;
+            preview.accumulator += deltaTime; // soma o tempo que passou
+            if (preview.accumulator < 0.05) continue; // só desenha passados 0.05 s (20 vezes por segundo)
             try {
                 preview.visualization.update(preview.accumulator);
                 preview.visualization.draw();
@@ -262,17 +262,17 @@ class VisualizationEngine {
     setupResize() {
         this.resize();
         if (window.ResizeObserver) {
-            this.resizeObserver = new ResizeObserver(() => this.resize());
+            this.resizeObserver = new ResizeObserver(() => this.resize()); // avisa sempre que o canvas muda de tamanho
             this.resizeObserver.observe(this.canvas);
         } else {
-            window.addEventListener('resize', () => this.resize());
+            window.addEventListener('resize', () => this.resize()); // browsers antigos: usa o evento de resize da janela
         }
     }
 
     // ajusta o canvas ao tamanho real no ecrã (e a ecrãs com mais pixels)
     resize() {
-        const rect = this.canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = this.canvas.getBoundingClientRect(); // tamanho do canvas no ecrã em pixels CSS
+        const dpr = Math.min(window.devicePixelRatio || 1, 2); // pixels reais por cada pixel CSS (no máximo 2 para não ficar pesado)
         const width = Math.max(1, Math.round(rect.width || 800));
         const height = Math.max(1, Math.round(rect.height || 300));
 
@@ -282,14 +282,14 @@ class VisualizationEngine {
         this.cssWidth = width;
         this.cssHeight = height;
         this.dpr = dpr;
-        this.canvas.width = Math.round(width * dpr);
+        this.canvas.width = Math.round(width * dpr); // o canvas tem mais pixels para ficar nítido em ecrãs de alta resolução
         this.canvas.height = Math.round(height * dpr);
-        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // escala o desenho para continuarmos a usar pixels CSS
 
         this.visualizations.forEach(v => v.resize(width, height));
         this.previews.forEach(p => this.resizePreview(p));
 
-        if (!this.isRunning && this.currentVisualization) this.renderFrame(1 / 60);
+        if (!this.isRunning && this.currentVisualization) this.renderFrame(1 / 60); // com o loop parado redesenha logo
     }
 
     // propriedades
@@ -308,7 +308,7 @@ class VisualizationEngine {
     updateVisualizationProperty(property, value) {
         if (!this.currentVisualization) return false;
         const ok = this.currentVisualization.updateProperty(property, value);
-        if (ok && !this.isRunning) this.renderFrame(1 / 60);
+        if (ok && !this.isRunning) this.renderFrame(1 / 60); // com o loop parado redesenha para ver a mudança
         return ok;
     }
 
